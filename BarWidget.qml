@@ -19,6 +19,13 @@ BarWidget {
     ? bar.shell.serviceFor("itskaitou.omamp") : null
   // What plays: Spotify, or this computer with a file or a YouTube song, which answers the same way.
   readonly property var spotify: WinampEngine.session ? WinampEngine.face : spotifyService
+  readonly property string barSource: WinampEngine.session && WinampEngine.current
+    ? WinampEngine.source
+    : (spotifyService && !spotifyService.accountConnected ? "local" : "spotify")
+  readonly property string barIconGlyph: barSource === "youtube" ? "\uDB81\uDDC3"
+    : barSource === "local" ? "\ue900" : "\uf1bc"
+  readonly property string barIconFont: barSource === "local"
+    ? "omarchy" : (root.bar ? root.bar.fontFamily : Shell.Style.font.family)
   readonly property color foreground: bar && !Skin.on ? bar.foreground : Theme.Color.foreground
   // The bar keeps the shell's own look; a skin only dresses the popup.
   readonly property string popupFont: Skin.on ? Skin.family
@@ -592,7 +599,8 @@ BarWidget {
     id: button
     anchors.fill: parent
     bar: root.bar
-    text: root.iconOnly ? "" : ""
+    text: root.iconOnly ? root.barIconGlyph : ""
+    fontFamily: root.barIconFont
     hasVisualContent: true
     slotSize: Shell.Style.bar.iconSlot
     opticalSize: Shell.Style.bar.iconCanvas
@@ -644,10 +652,11 @@ BarWidget {
         anchors.verticalCenter: parent.verticalCenter
         width: Shell.Style.space(16)
         height: Shell.Style.space(16)
-        text: ""
+        text: root.barIconGlyph
         color: button.foreground
-        fontFamily: root.bar ? root.bar.fontFamily : Shell.Style.font.family
+        fontFamily: root.barIconFont
         fontSize: Shell.Style.font.body
+        paintedSize: Shell.Style.bar.iconSize
       }
 
       Item {
@@ -1414,9 +1423,9 @@ BarWidget {
             Text {
               anchors.centerIn: parent
               visible: popupArtwork.status !== Image.Ready
-              text: ""
+              text: root.barIconGlyph
               color: root.foreground
-              font.family: root.popupFont
+              font.family: root.barSource === "local" ? "omarchy" : root.popupFont
               font.pixelSize: Style.font.displayLarge
             }
           }
@@ -1522,9 +1531,9 @@ BarWidget {
             Text {
               anchors.centerIn: parent
               visible: popupRecordArtwork.status !== Image.Ready
-              text: ""
+              text: root.barIconGlyph
               color: root.foreground
-              font.family: root.popupFont
+              font.family: root.barSource === "local" ? "omarchy" : root.popupFont
               font.pixelSize: Style.font.displayLarge
             }
           }
