@@ -774,6 +774,40 @@ def search_anywhere(queries, source, limit):
     return {"type": "track", "queries": queries, "source": source, "tracks": rows, "problems": wrong}, table(rows, lambda row: "(%s) %s" % (SOURCES[row["source"]], row["uri"])) + "".join("\n%s: %s" % (SOURCES[where], text) for where, text in wrong.items())
 
 
+def cell_width(char):
+    """How many terminal columns one character takes. Japanese, Chinese and Korean ones take two, an
+    accent that sits on the letter before it takes none. Python's len() knows neither."""
+    if char == "\ufe0f":
+        return 1  # Turns the sign before it into a picture, which some terminals draw one column wider.
+    if unicodedata.category(char) in ("Mn", "Me") or "\u1160" <= char <= "\u11ff":
+        return 0
+    return 2 if unicodedata.east_asian_width(char) in "WF" else 1
+
+
+def cells(text):
+    return sum(map(cell_width, text))
+
+
+def first_cells(text, room):
+    """As much of the start of a text as fits in that many columns."""
+    for at, char in enumerate(text):
+        room -= cell_width(char)
+        if room < 0:
+            return text[:at]
+    return text
+
+
+def last_cells(text, room):
+    """As much of the end of a text as fits, never beginning with an accent that lost its letter."""
+    at = len(text)
+    while at and cell_width(text[at - 1]) <= room:
+        at -= 1
+        room -= cell_width(text[at])
+    while at and at < len(text) and not cell_width(text[at]):
+        at += 1
+    return text[at:]
+
+
 class ScanProgress:
     """A rewriting status line on a terminal, with the green step heading omarchy update uses.
     Silent when stderr is not a terminal, and when the command was asked for JSON.
@@ -789,6 +823,7 @@ class ScanProgress:
         self.frame = 0
         self.drawn = False
         self.reading_began = 0.0
+        self.known = 0
         self.stop = threading.Event()
         self.thread = None
 
@@ -805,8 +840,9 @@ class ScanProgress:
             return
         with self.lock:
             self.news = dict(news)
-            if news.get("phase") == "reading" and not self.reading_began:
-                self.reading_began = time.monotonic()
+            # The clock starts when it is known how many files need no reading.
+            if "known" in news and not self.reading_began:
+                self.reading_began, self.known = time.monotonic(), news["known"]
         self._draw()
 
     def close(self):
@@ -830,8 +866,8 @@ class ScanProgress:
             news = dict(self.news)
             frame = self.frames[self.frame % len(self.frames)]
             self.frame += 1
-            began = self.reading_began
-        line = self._line(frame, news, began)
+            began, known = self.reading_began, self.known
+        line = self._line(frame, news, began, known)
         with self.lock:
             if self.stop.is_set():
                 return
@@ -839,8 +875,15 @@ class ScanProgress:
             self.stream.flush()
             self.drawn = True
 
-    def _line(self, frame, news, began):
-        columns = max(24, shutil.get_terminal_size((80, 20)).columns)
+    def _columns(self):
+        """The terminal the line is drawn on, which is not stdout's when that is piped elsewhere."""
+        try:
+            return os.get_terminal_size(self.stream.fileno()).columns or 80
+        except (AttributeError, OSError, ValueError):
+            return shutil.get_terminal_size((80, 20)).columns
+
+    def _line(self, frame, news, began, known=0):
+        columns = self._columns()
         path = self._plain(news.get("path") or "")
         if (news.get("phase") or "looking") == "looking":
             found = int(news.get("found") or 0)
@@ -848,13 +891,13 @@ class ScanProgress:
         else:
             done, total = int(news.get("done") or 0), int(news.get("total") or 0)
             percent = 0 if total <= 0 else min(100, done * 100 // total)
-            head = "%s %s %3d%%  %s / %s%s" % (frame, self._bar(percent, columns), percent, self._comma(done), self._comma(total), self._eta(done, total, began))
-        room = columns - 1 - len(head) - 3
+            head = "%s %s %3d%%  %s / %s%s" % (frame, self._bar(percent, columns), percent, self._comma(done), self._comma(total), self._eta(done, total, began, known))
+        room = columns - 1 - cells(head) - 3
         if path and room >= 8:
-            if len(path) > room:
-                path = "…" + path[-(room - 1):]
+            if cells(path) > room:
+                path = "…" + last_cells(path, room - 1)
             head += " · " + path
-        return head[:columns - 1]
+        return first_cells(head, columns - 1)
 
     def _bar(self, percent, columns):
         width = 16 if columns >= 72 else 10
@@ -864,10 +907,12 @@ class ScanProgress:
             return "[" + "#" * width + "]"
         return "[" + "#" * filled + "C" + "o" * (width - filled - 1) + "]"
 
-    def _eta(self, done, total, began):
-        if not began or done <= 0 or total <= done:
+    def _eta(self, done, total, began, known=0):
+        """Time left at the pace of the files read now. Those known from an earlier scan took no time."""
+        read = done - known
+        if not began or read <= 0 or total <= done:
             return ""
-        left = (time.monotonic() - began) * (total - done) / done
+        left = (time.monotonic() - began) * (total - done) / read
         if left < 90:
             return "  ETA %ds" % max(1, int(left))
         return "  ETA %dm" % max(1, int((left + 30) // 60))
@@ -876,7 +921,8 @@ class ScanProgress:
         return "{:,}".format(int(value or 0))
 
     def _plain(self, path):
-        return "".join(ch if ch.isprintable() and unicodedata.category(ch)[0] != "C" else "?" for ch in str(path))
+        """A path that is safe to draw: accents joined to their letters, any space as one that prints, no control characters."""
+        return "".join(" " if unicodedata.category(ch) == "Zs" else ch if ch.isprintable() else "?" for ch in unicodedata.normalize("NFC", str(path)))
 
 
 def do_local_scan(args, base):

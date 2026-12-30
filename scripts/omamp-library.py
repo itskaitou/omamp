@@ -390,9 +390,9 @@ def index(base, paths, tell=None, progress=None):
         if known.get(uri_of(path)) != (stat.st_mtime, stat.st_size):
             todo.append(path)
     already = len(paths) - len(todo)
+    if progress:
+        progress({"phase": "reading", "found": len(paths), "done": already, "total": len(paths), "known": already, "path": ""})
     if not todo:
-        if progress:
-            progress({"phase": "reading", "found": len(paths), "done": len(paths), "total": len(paths), "path": ""})
         return 0
     done, ready, last, told = 0, [], time.monotonic(), 0.0
     with concurrent.futures.ThreadPoolExecutor(max(2, min(12, (os.cpu_count() or 4) // 2))) as pool:
@@ -409,7 +409,7 @@ def index(base, paths, tell=None, progress=None):
                 if tell:
                     tell({"done": done, "total": len(todo)})
             if progress and (done == 1 or done == len(todo) or time.monotonic() - told > 0.1):
-                progress({"phase": "reading", "found": len(paths), "done": already + done, "total": len(paths), "path": jobs[work]})
+                progress({"phase": "reading", "found": len(paths), "done": already + done, "total": len(paths), "known": already, "path": jobs[work]})
                 told = time.monotonic()
     keep(base, ready)
     # A song without a picture takes the one its album has.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """scripts/omamp-library.py: files on this computer, mixed playlists, likes and YouTube links, with
 a made-up music folder and a made-up yt-dlp; and the commands of the command line that use it."""
-import glob, importlib.machinery, importlib.util, json, os, pty, select, shutil, sqlite3, subprocess, sys, tempfile, threading, time, unittest, urllib.parse, wave
+import glob, importlib.machinery, importlib.util, io, json, os, pty, select, shutil, sqlite3, subprocess, sys, tempfile, threading, time, unicodedata, unittest, urllib.parse, wave
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 COMMAND = next(ROOT + "/scripts/" + name for name in ("omamp", "omamp") if os.path.exists(ROOT + "/scripts/" + name))
@@ -342,6 +342,7 @@ class Command(Case):
             def write(self, text): self.seen = getattr(self, "seen", "") + text
             def flush(self): pass
         progress = cli.ScanProgress(Sink())
+        progress._columns = lambda: 200
         looking = progress._line("⠋", {"phase": "looking", "found": 1, "path": self.music + "/Album"}, 0)
         self.assertIn("Finding music… 1 file", looking)
         self.assertIn(self.music + "/Album", looking)
@@ -353,14 +354,48 @@ class Command(Case):
         dirty = progress._line("⠋", {"phase": "reading", "done": 1, "total": 2, "path": "bad\x1b[31mname.mp3"}, time.monotonic() - 1)
         self.assertNotIn("\x1b", dirty)
         self.assertIn("bad?[31mname.mp3", dirty)
-        kept = shutil.get_terminal_size
-        try:
-            shutil.get_terminal_size = lambda fallback=(80, 20): os.terminal_size((40, 20))
-            short = progress._line("⠋", {"phase": "reading", "done": 12, "total": 900, "path": "/mnt/nas/" + "very-long-folder/" * 8 + "song.flac"}, time.monotonic() - 5)
-        finally:
-            shutil.get_terminal_size = kept
+        progress._columns = lambda: 40
+        short = progress._line("⠋", {"phase": "reading", "done": 12, "total": 900, "path": "/mnt/nas/" + "very-long-folder/" * 8 + "song.flac"}, time.monotonic() - 5)
         self.assertLessEqual(len(short), 39)
         self.assertNotIn("\n", short)
+
+    def test_scan_progress_wide_names(self):
+        """A line one column too wide wraps, and every redraw after it leaves a line of junk behind."""
+        self.assertEqual([cli.cells(one) for one in ("abc", "竹内まりや", "ｱｲｳ", "か\u3099", "e\u0301", "\u1112\u1161\u11ab", "🎵")], [3, 10, 3, 2, 1, 2, 2])
+        self.assertEqual((cli.first_cells("音楽", 3), cli.last_cells("音楽", 3), cli.last_cells("音楽", 0), cli.last_cells("e\u0301x", 1)), ("音", "楽", "", "x"))
+        progress = cli.ScanProgress(io.StringIO())
+        paths = ["/音楽/竹内まりや/プラスティック・ラヴ.flac", "/音楽/" + "山下達郎/" * 20 + "クリスマス・イブ.flac", "/Music/" + "a竹" * 40,
+                 unicodedata.normalize("NFD", "/音楽/" + "ガギグゲゴ" * 12), unicodedata.normalize("NFD", "/음악/" + "한국어" * 20), "/m/" + "e\u0301" * 90, "/🎵/" + "👩\u200d🎤❤\ufe0f" * 20]
+        for columns in (1, 10, 24, 40, 60, 79, 80, 81, 200):
+            progress._columns = lambda: columns
+            for path in paths:
+                for news in ({"phase": "looking", "found": 1234, "path": path}, {"phase": "reading", "done": 9100, "total": 10000, "path": path}):
+                    line = progress._line("⠋", news, time.monotonic() - 10, 9000)
+                    self.assertLessEqual(cli.cells(line), max(0, columns - 1), (columns, line))
+        progress._columns = lambda: 80
+        line = progress._line("⠋", {"phase": "reading", "done": 1, "total": 2, "path": paths[1]}, 0)
+        self.assertTrue(line.endswith("クリスマス・イブ.flac"), line)
+        self.assertGreaterEqual(cli.cells(line), 78)
+        self.assertEqual(progress._plain("か\u3099\u3000x\udcff\n"), "が x??")
+
+    def test_scan_progress_time_left(self):
+        """9,000 songs are known and 1,000 are new: 100 of them in 10 s leaves 90 s, not 1."""
+        progress = cli.ScanProgress(io.StringIO())
+        progress._columns = lambda: 80
+        line = lambda done, known, ago: progress._line("⠋", {"phase": "reading", "done": done, "total": 10000}, time.monotonic() - ago, known)
+        self.assertIn("91%  9,100 / 10,000  ETA 2m", line(9100, 9000, 10))
+        self.assertRegex(line(9500, 9000, 50), r"ETA (49|50)s")
+        self.assertIn("ETA 2m", line(1000, 0, 10))
+        for quiet in (line(9000, 9000, 10), line(10000, 9000, 10)):
+            self.assertNotIn("ETA", quiet)
+        # What a rescan tells: the known ones are counted before the first file is read.
+        have = library.scan(self.base, library.add_folder(self.base, self.music))["found"]
+        new = self.music + "/99 New.wav"
+        with wave.open(new, "wb") as file:
+            file.setparams((1, 2, 8000, 0, "NONE", "")); file.writeframes(b"\0\1" * 80)
+        news = []
+        library.scan(self.base, progress=news.append)
+        self.assertEqual([(one["done"], one["known"], one["total"]) for one in news if "known" in one], [(have, have, have + 1), (have + 1, have, have + 1)])
 
     def scan_on_terminal(self, folder):
         master, slave = pty.openpty()
