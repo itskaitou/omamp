@@ -66,7 +66,7 @@ echo 'Quickshell asynchronous speaker control integration passed.'
 
 mkdir -p "$test_root/app/plugin" "$test_root/state"
 cp "$source_root/"*.qml "$source_root/"*.js "$test_root/app/plugin/"
-cp -r "$source_root/skin" "$test_root/app/plugin/"
+cp -r "$source_root/skin" "$source_root/shared" "$test_root/app/plugin/"
 cp -r /usr/share/omarchy/shell/Commons /usr/share/omarchy/shell/Ui "$test_root/app/"
 cp "$source_root/tests/integration/AppSmoke.qml" "$test_root/app/shell.qml"
 if [[ -z ${WAYLAND_DISPLAY:-} ]]; then
@@ -446,6 +446,22 @@ PYTHON
       exit 1
     fi
     echo 'Quickshell Winamp windows test passed.'
+
+    # The bar's mini player, in a bar that hands out no services and with no service at all.
+    cp "$source_root/tests/integration/MiniDeck.qml" "$test_root/app/shell.qml"
+    echo '{"skin":"omamp-classic"}' > "$wsz_home/state/omamp/skin.json"
+    env -u OMARCHY_SPOTIFY_SKIN_DIR -u OMAMP_SKIN_DIR HOME="$wsz_home" XDG_STATE_HOME="$wsz_home/state" \
+      QT_QPA_PLATFORM=wayland QT_QPA_PLATFORMTHEME=generic NO_AT_BRIDGE=1 \
+      timeout 20s dbus-run-session -- qs --no-color -p "$test_root/app" > "$test_root/mini-output" 2>&1 || {
+      cat "$test_root/mini-output"
+      exit 1
+    }
+    if ! rg -q MINI_DECK_PASS "$test_root/mini-output" \
+        || rg -i 'ReferenceError|TypeError|binding loop|Unable to assign|MINI_DECK_FAIL' "$test_root/mini-output"; then
+      cat "$test_root/mini-output"
+      exit 1
+    fi
+    echo 'Quickshell Winamp mini player test passed.'
 
     # The equalizer window, and the repeat key while a local player that cannot repeat plays.
     cp "$source_root/tests/integration/WinampCursor.qml" "$test_root/app/shell.qml"

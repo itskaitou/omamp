@@ -5,6 +5,7 @@ import Quickshell.Io
 import qs.Commons
 import qs.Commons as Shell
 import qs.Ui
+import "shared"
 import "skin"
 import "skin" as Theme
 
@@ -15,8 +16,9 @@ BarWidget {
 
   moduleName: "itskaitou.omamp"
 
-  readonly property var spotifyService: bar && bar.shell
-    ? bar.shell.serviceFor("itskaitou.omamp") : null
+  // A replacement bar hands its widgets a shell without services; the running Service leaves itself in ServiceLink.
+  readonly property var spotifyService: (bar && bar.shell
+    ? bar.shell.serviceFor("itskaitou.omamp") : null) || ServiceLink.service
   // What plays: Spotify, or this computer with a file or a YouTube song, which answers the same way.
   readonly property var spotify: WinampEngine.session ? WinampEngine.face : spotifyService
   readonly property string barSource: WinampEngine.session && WinampEngine.current
@@ -878,7 +880,7 @@ BarWidget {
     // The skinned player is one fixed card; help and setup need the room.
     readonly property bool framed: Skin.on && !root.contextMenuVisible
       && !root.miniShortcutHelpVisible && !root.lyricsInstallPromptVisible
-      && !!root.spotify && (root.spotify.accountConnected || Skin.wszDeck)
+      && (Skin.wszDeck || !!root.spotify && root.spotify.accountConnected)
     readonly property bool wszMini: framed && Skin.wszDeck
     readonly property bool wszMenu: Skin.wszDeck && root.contextMenuVisible
     // The same size as the loose windows get on this screen.
@@ -893,11 +895,14 @@ BarWidget {
     owner: root
     open: root.popupOpen
     focusTarget: miniKeyCatcher
-    contentWidth: wszMini ? Math.round(275 * wszUnit * Skin.dpr) / Skin.dpr
+    // MAIN in whole screen pixels. The card counts in whole units, so it is rounded up and the picture is never squeezed.
+    readonly property real wszWide: Math.round(275 * wszUnit * Skin.dpr) / Skin.dpr
+    readonly property real wszHigh: Math.round((Skin.winampShadeMini ? 14 : 116) * wszUnit * Skin.dpr) / Skin.dpr
+    contentWidth: wszMini ? Math.ceil(wszWide)
       : root.contextMenuVisible ? fittedContentWidth(Style.space(224))
       : fittedContentWidth(Style.space(framed ? 300 : 340))
     padding: Skin.on ? 0 : Shell.Style.spacing.popupPadding
-    contentHeight: wszMini ? Math.round((Skin.winampShadeMini ? 14 : 116) * wszUnit * Skin.dpr) / Skin.dpr
+    contentHeight: wszMini ? Math.ceil(wszHigh)
       : wszMenu ? Math.round(wszContextMenu.implicitHeight + Skin.wpx(12))
       : fittedContentHeight((Skin.on ? Skin.px(framed ? 15 + cardHead + dockBottom : 32) : 0) + (root.contextMenuVisible ? barContextMenu.implicitHeight : root.miniShortcutHelpVisible
       ? miniShortcutHelp.implicitHeight : contentColumn.implicitHeight))
@@ -1169,13 +1174,14 @@ BarWidget {
       // Pixel-exact 275x116 Winamp 2.x Main Window for .wsz skins.
       Loader {
         id: miniWinampDeckLoader
-        anchors.fill: parent
+        width: popup.wszWide
+        height: popup.wszHigh
         active: popup.wszMini
         sourceComponent: WinampDeck {
           mini: true
           unit: popup.wszUnit
           shaded: Skin.winampShadeMini
-          note: Skin.wszNote || WinampEngine.note || (root.spotify ? root.spotify.lastError || root.spotify.statusMessage : "")
+          note: Skin.wszNote || WinampEngine.note || (root.spotify ? root.spotify.lastError || root.spotify.statusMessage : "Spotify is unavailable")
           kbps: root.spotify ? String(root.spotify.bitrateKbps) : "320"
           khz: WinampEngine.khz
           playing: root.shownPlaying

@@ -4,6 +4,7 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Services.Mpris
 
+import "shared"
 import "Api.js" as Api
 
 // Shared state for the bar widget and the lazy full panel. MPRIS supplies local
@@ -3925,7 +3926,9 @@ Item {
     else if (!fullyConnected) cancelVisibleLocalDeviceRefresh()
   }
 
+  Component.onDestruction: if (ServiceLink.service === root) ServiceLink.service = null
   Component.onCompleted: {
+    ServiceLink.service = root
     ensureStateDir.running = true
     settingsSync.start()
     refreshLyricsHostState()
