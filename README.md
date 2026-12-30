@@ -44,7 +44,13 @@ Then open omAmp from your Omarchy bar and sign in to Spotify.
 
 ### Optional: Synced Lyrics & Karaoke
 
-Install **[Omasing](https://github.com/stappmus/Omasing)** (`stappmus.lyrics`) so omAmp can fetch time-synced lyrics for **LYRICS** and **KARAOKE** mode inside the Stage window. Without it, visualizers work normally and lyrics buttons stay cleanly disabled.
+Install **[Omasing](https://github.com/stappmus/Omasing)** (`stappmus.lyrics`) without enabling its bar widget so omAmp can fetch time-synced lyrics for **LYRICS** and **KARAOKE** mode inside its own Stage window without adding a duplicate top-bar icon:
+
+```bash
+omarchy plugin add https://github.com/stappmus/Omasing.git --yes
+```
+
+If Omasing was already enabled on your bar, `scripts/setup.sh` (or `omarchy plugin disable stappmus.lyrics`) hides its top-bar icon while keeping the `omasing-lyrics` helper working inside omAmp. Without Omasing, visualizers work normally and lyrics buttons stay cleanly disabled.
 
 ## Agent CLI & AI DJ (`omamp`)
 

@@ -36,6 +36,7 @@ Item {
   property bool naming: false
   property var menu: null
   property bool lyricsPrompt: false
+  property bool lyricsInstallBusy: false
   property var tops: ({})
   // What the pointer is on in another window, for the main window's title line.
   property string hint: ""
@@ -1232,12 +1233,16 @@ Item {
     else Skin.setWinamp({ winampShowStage: true, winampShadeStage: false })
   }
   function installLyrics() {
-    if (!service || !player.lyricsAvailable) return
-    if (player.requestLyrics(panel.lyricsRequestKey) !== "opening") lyricsPrompt = true
+    lyricsPrompt = true
   }
   function dropLyrics() {
-    if (service && !service.lyricsPluginBusy) service.cancelLyricsPlugin(panel.lyricsRequestKey)
+    if (lyricsInstallBusy) return
     lyricsPrompt = false
+  }
+  function lyricsInstalled() {
+    lyricsInstallBusy = false
+    lyricsPrompt = false
+    singing.again()
   }
 
   // --- keys every window answers --------------------------------------------------

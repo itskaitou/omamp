@@ -808,6 +808,16 @@ Item {
       return true
     }
 
+    if (lyricsPluginAvailability === "disabled") {
+      var openedSurface = lyricsPluginRequestSurface
+      pendingLyricsSong = null
+      lyricsPluginRequestSurface = ""
+      lyricsPluginError = ""
+      clearLyricsInstallIntent()
+      lyricsPluginOpened(openedSurface)
+      return true
+    }
+
     var command = Api.optionalPluginSetupCommand(lyricsPluginAvailability,
       lyricsPluginId, lyricsPluginUrl)
     if (!command.length) {
@@ -854,14 +864,22 @@ Item {
       return
     }
 
+    if (lyricsPluginAvailability === "disabled") {
+      var installedSurface = lyricsPluginRequestSurface
+      lyricsPluginInstallPoll.stop()
+      lyricsPluginBusy = false
+      lyricsPluginOperation = ""
+      lyricsPluginError = ""
+      pendingLyricsSong = null
+      lyricsPluginRequestSurface = ""
+      clearLyricsInstallIntent()
+      lyricsPluginOpened(installedSurface)
+      return
+    }
+
     if (lyricsPluginBusy || lyricsPluginSetupProcess.running
         || lyricsPluginInstallPoll.running)
       return
-
-    if (lyricsPluginAvailability === "disabled") {
-      confirmLyricsPlugin(lyricsPluginRequestSurface)
-      return
-    }
 
     lyricsPluginBusy = true
     lyricsPluginOperation = "missing"
@@ -880,8 +898,14 @@ Item {
       return true
     }
     if (lyricsPluginAvailability === "disabled") {
+      var installedSurface = lyricsPluginRequestSurface
       lyricsPluginBusy = false
-      confirmLyricsPlugin(lyricsPluginRequestSurface)
+      lyricsPluginOperation = ""
+      lyricsPluginError = ""
+      pendingLyricsSong = null
+      lyricsPluginRequestSurface = ""
+      clearLyricsInstallIntent()
+      lyricsPluginOpened(installedSurface)
       return true
     }
     if (Date.now() - lyricsPluginInstallStartedAt < 90000) return false

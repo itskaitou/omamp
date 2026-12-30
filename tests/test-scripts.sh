@@ -556,4 +556,49 @@ grep -qx 'Environment=PULSE_LATENCY_MSEC=30' \
 grep -qx 'Environment=TOKIO_WORKER_THREADS=2' \
   "$source_root/systemd/omarchy-spotify.service"
 
+# setup.sh hides any duplicate Omasing top-bar widget while leaving the helper
+# files untouched, and does not touch Omasing when it is already disabled.
+omasing_mock="$test_root/omasing-mock-bin"
+omasing_log="$test_root/omasing-omarchy.log"
+omasing_home="$test_root/omasing-home"
+mkdir -p "$omasing_mock" "$omasing_home"
+cp -- "$mock_bin/spotifyd" "$mock_bin/systemctl" "$mock_bin/secret-tool" "$omasing_mock/"
+cat >"$omasing_mock/omarchy" <<'SH'
+#!/bin/sh
+printf '%s\n' "$*" >>"${TEST_OMARCHY_LOG:?}"
+if [ "$*" = "plugin list --json" ]; then
+  printf '[{"id":"stappmus.lyrics","enabled":%s}]\n' "${TEST_OMASING_ENABLED:-false}"
+fi
+exit 0
+SH
+chmod 755 "$omasing_mock/omarchy"
+: >"$omasing_log"
+HOME="$omasing_home" \
+XDG_DATA_HOME="$omasing_home/.local/share" \
+PATH="$omasing_mock:$PATH" \
+XDG_CONFIG_HOME="$runtime_config" \
+XDG_CACHE_HOME="$runtime_cache" \
+XDG_STATE_HOME="$runtime_state" \
+OMARCHY_SPOTIFY_RUNTIME_DIR="$runtime_backend" \
+OMARCHY_SPOTIFY_SKIP_BACKEND_BUILD=1 \
+TEST_OMARCHY_LOG="$omasing_log" \
+TEST_OMASING_ENABLED=true \
+  "$source_root/scripts/setup.sh" >/dev/null
+grep -qx 'plugin disable stappmus.lyrics' "$omasing_log"
+
+: >"$omasing_log"
+HOME="$omasing_home" \
+XDG_DATA_HOME="$omasing_home/.local/share" \
+PATH="$omasing_mock:$PATH" \
+XDG_CONFIG_HOME="$runtime_config" \
+XDG_CACHE_HOME="$runtime_cache" \
+XDG_STATE_HOME="$runtime_state" \
+OMARCHY_SPOTIFY_RUNTIME_DIR="$runtime_backend" \
+OMARCHY_SPOTIFY_SKIP_BACKEND_BUILD=1 \
+TEST_OMARCHY_LOG="$omasing_log" \
+TEST_OMASING_ENABLED=false \
+  "$source_root/scripts/setup.sh" >/dev/null
+! grep -q 'plugin disable stappmus.lyrics' "$omasing_log"
+! grep -q 'plugin enable stappmus.lyrics' "$omasing_log"
+
 echo "Script tests passed."

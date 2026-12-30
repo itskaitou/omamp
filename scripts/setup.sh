@@ -223,3 +223,12 @@ if [[ -f "$source_root/assets/omamp-classic.wsz" && ! -f "$HOME/.local/share/oma
     echo "Note: install python-pillow to enable .wsz Winamp skin importing." >&2
   fi
 fi
+
+# Keep Omasing off the top bar when installed: omAmp renders synced lyrics
+# inside its own Stage window directly from stappmus.lyrics/omasing-lyrics.
+if command -v omarchy >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
+  if omarchy plugin list --json 2>/dev/null | jq -e 'any(.[]; .id == "stappmus.lyrics" and .enabled == true)' >/dev/null 2>&1; then
+    omarchy plugin disable stappmus.lyrics >/dev/null 2>&1 || true
+    echo "Hid duplicate Omasing bar icon (omAmp renders lyrics in its own Stage window)."
+  fi
+fi

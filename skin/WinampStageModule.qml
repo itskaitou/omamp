@@ -217,7 +217,7 @@ WinampFrame {
         WinampKey {
           id: help
           anchors.horizontalCenter: parent.horizontalCenter
-          visible: notice.status === "error" || notice.status === "missing" && !!root.model.service && root.model.service.lyricsAvailable
+          visible: notice.status === "error" || notice.status === "missing"
           height: Skin.wpx(28)
           unit: root.unit
           label: notice.status === "error" ? "TRY AGAIN" : "INSTALL..."

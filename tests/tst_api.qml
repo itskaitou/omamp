@@ -429,13 +429,10 @@ TestCase {
     compare(Api.optionalPluginSetupCommand("missing", "stappmus.lyrics",
       "https://github.com/stappmus/Omasing.git"), [
         "/usr/bin/omarchy", "plugin", "add",
-        "https://github.com/stappmus/Omasing.git", "--enable", "--yes"
+        "https://github.com/stappmus/Omasing.git", "--yes"
       ])
     compare(Api.optionalPluginSetupCommand("disabled", "stappmus.lyrics",
-      "https://github.com/stappmus/Omasing.git"), [
-        "/usr/bin/omarchy", "plugin", "enable", "stappmus.lyrics",
-        "--section", "center"
-      ])
+      "https://github.com/stappmus/Omasing.git"), [])
     compare(Api.optionalPluginSetupCommand("ready", "stappmus.lyrics",
       "https://github.com/stappmus/Omasing.git"), [])
 

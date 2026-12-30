@@ -1042,16 +1042,16 @@ function optionalPluginState(installed, enabled) {
 // Installation runs non-interactively only after the app's own confirmation
 // prompt. Keep the repository and plugin id as separate argv entries so no
 // user-controlled text is ever interpreted by a shell.
+// Omasing is installed without enabling its bar widget: omAmp renders synced
+// lyrics inside its own Stage window from stappmus.lyrics/omasing-lyrics.
 function optionalPluginSetupCommand(state, pluginId, repositoryUrl) {
   var availability = String(state || "")
-  var id = String(pluginId || "").trim()
   var url = String(repositoryUrl || "").trim()
   // Use the absolute binary so a Quickshell Process/execDetached does not
-  // depend on the shell's PATH. --yes keeps add non-interactive.
+  // depend on the shell's PATH. --yes keeps add non-interactive without
+  // enabling the bar widget.
   if (availability === "missing" && url)
-    return ["/usr/bin/omarchy", "plugin", "add", url, "--enable", "--yes"]
-  if (availability === "disabled" && id)
-    return ["/usr/bin/omarchy", "plugin", "enable", id, "--section", "center"]
+    return ["/usr/bin/omarchy", "plugin", "add", url, "--yes"]
   return []
 }
 

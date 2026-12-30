@@ -34,7 +34,7 @@ Item {
     Text {
       objectName: "lyrics-install-title"
       width: parent.width
-      text: root.availability === "disabled" ? "Enable Omasing Lyrics?"
+      text: root.availability === "disabled" ? "Omasing Lyrics Installed"
         : (root.availability === "ready" && root.errorText
           ? "Omasing didn't open" : "Install Omasing Lyrics?")
       color: root.foreground
@@ -48,10 +48,10 @@ Item {
       objectName: "lyrics-install-description"
       width: parent.width
       text: root.availability === "disabled"
-        ? "Omasing is already installed. Enable it and add its widget to the center of your bar?"
+        ? "Omasing's lyrics helper is installed. Synced lyrics appear inside omAmp's Stage window without adding a top-bar icon."
         : (root.availability === "ready"
-          ? "The plugin is installed, but Spotify could not open its lyrics window."
-          : "Lyrics are provided by the optional Omasing plugin. Install and enable it now?")
+          ? "The plugin is installed, but omAmp could not open its lyrics window."
+          : "Lyrics are provided by the optional Omasing helper for omAmp's Stage window. Its top-bar icon stays off.")
       color: root.muted
       font.family: Style.font.family
       font.pixelSize: Style.font.bodySmall
@@ -61,7 +61,7 @@ Item {
     Text {
       width: parent.width
       visible: root.availability === "missing"
-      text: "This downloads github.com/stappmus/Omasing. Omarchy plugins run unsandboxed inside the shell."
+      text: "This downloads github.com/stappmus/Omasing without enabling its bar widget."
       color: root.muted
       font.family: Style.font.family
       font.pixelSize: Style.font.caption
@@ -85,8 +85,8 @@ Item {
 
       Button {
         objectName: "lyrics-install-cancel"
-        width: (parent.width - parent.spacing) / 2
-        text: "Cancel"
+        width: root.availability === "disabled" ? parent.width : (parent.width - parent.spacing) / 2
+        text: root.availability === "disabled" ? "Close" : "Cancel"
         foreground: root.foreground
         focusable: true
         hasCursor: root.cancelHasCursor
@@ -96,12 +96,10 @@ Item {
 
       Button {
         objectName: "lyrics-install-confirm"
+        visible: root.availability !== "disabled"
         width: (parent.width - parent.spacing) / 2
-        text: root.busy
-          ? (root.service && root.service.lyricsPluginOperation === "disabled"
-            ? "Enabling…" : "Installing…")
-          : (root.availability === "disabled" ? "Enable"
-            : (root.availability === "ready" ? "Try again" : "Install"))
+        text: root.busy ? "Installing…"
+          : (root.availability === "ready" ? "Try again" : "Install")
         iconText: root.availability === "ready" ? "󰑓" : "󰐕"
         foreground: root.foreground
         selected: true
