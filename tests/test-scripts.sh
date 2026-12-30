@@ -5,6 +5,15 @@ source_root=$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 test_root=$(mktemp -d)
 trap 'rm -rf -- "$test_root"' EXIT
 
+# setup.sh and uninstall.sh link and remove the omamp command, its agent skills
+# and its desktop entry. Nothing below may reach the home of whoever runs this.
+export HOME="$test_root/home"
+export XDG_DATA_HOME="$HOME/.local/share"
+export XDG_CONFIG_HOME="$HOME/.config"
+export XDG_CACHE_HOME="$HOME/.cache"
+export XDG_STATE_HOME="$HOME/.local/state"
+mkdir -p "$HOME/.claude"
+
 # Release executables are published separately with exact-commit build
 # provenance. The reviewed source snapshot must not contain an opaque ELF.
 [[ ! -e $source_root/backend/dist/$(uname -m)/omarchy-spotify-backend ]]
@@ -249,6 +258,10 @@ OMARCHY_SPOTIFY_SKIP_BACKEND_BUILD=1 \
 runtime_spotify_config="$runtime_config/omarchy-spotify/spotifyd.conf"
 runtime_unit="$runtime_config/systemd/user/omarchy-spotifyd.service"
 [[ -f $runtime_spotify_config && -f $runtime_unit ]]
+for link in .local/bin .agents/skills .claude/skills; do
+  [[ $(readlink -- "$test_root/home/$link/omamp") == "$source_root"/* ]]
+done
+[[ -f $test_root/home/.local/share/applications/omamp.desktop ]]
 [[ $(stat -c '%a' "$runtime_spotify_config") == 600 ]]
 [[ $(stat -c '%a' "$runtime_unit") == 644 ]]
 grep -qx 'device_name = "Test speakers"' "$runtime_spotify_config"
