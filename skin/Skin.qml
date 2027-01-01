@@ -149,8 +149,8 @@ Item {
   // --- skins cut from a .wsz: the player as separate Winamp windows -------------
   // "floating": windows of their own on the desktop. "tiled": all of them in one window.
   property string winampMode: "floating"
-  // "double", "normal", or "auto": the larger one that fits the screen.
-  property string winampScale: "auto"
+  // "normal", "double", or "auto": the larger one that fits the screen.
+  property string winampScale: "normal"
   property bool winampShowArt: true
   property bool winampShowPl: true
   property bool winampShowEq: false
@@ -224,7 +224,7 @@ Item {
     "winampCustomCursors", "winampShowStage", "winampShadeStage", "winampStageMode", "winampStageVis",
     "winampEqOn", "winampEqAuto", "winampEqPreamp", "winampEqBands", "winampEqPreset",
     "winampShadeMain", "winampShadeArt", "winampShadePl", "winampShadeMini", "winampPlaces"]
-  readonly property var winampUsual: ({ winampMode: "floating", winampScale: "auto", winampShowArt: true, winampShowPl: true, winampShowEq: false, winampShadeEq: false,
+  readonly property var winampUsual: ({ winampMode: "floating", winampScale: "normal", winampShowArt: true, winampShowPl: true, winampShowEq: false, winampShadeEq: false,
     winampCustomCursors: true, winampShowStage: false, winampShadeStage: false, winampStageMode: "lyrics", winampStageVis: "milkdrop",
     winampEqOn: true, winampEqAuto: false, winampEqPreamp: 0, winampEqBands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], winampEqPreset: "Flat",
     winampShadeMain: false, winampShadeArt: false, winampShadePl: false, winampShadeMini: false, winampPlaces: null })
@@ -241,7 +241,7 @@ Item {
   function loadWinamp(saved) {
     var source = saved && typeof saved === "object" ? saved : ({})
     winampMode = source.winampMode === "tiled" ? "tiled" : "floating"
-    winampScale = ["double", "normal"].indexOf(source.winampScale) >= 0 ? source.winampScale : "auto"
+    winampScale = ["auto", "double", "normal"].indexOf(source.winampScale) >= 0 ? source.winampScale : "normal"
     winampShowArt = source.winampShowArt !== false
     winampShowPl = source.winampShowPl !== false
     winampShadeMain = source.winampShadeMain === true

@@ -373,7 +373,7 @@ if python3 -c 'import PIL' 2>/dev/null; then
 import json, pathlib, sys
 home = pathlib.Path(sys.argv[1])
 kept = json.loads((home / "state/omamp/skin.json").read_text())
-assert kept["skin"] == "none" and kept["winampMode"] == "tiled" and kept["winampScale"] == "normal", kept
+assert kept["skin"] == "none" and kept["winampMode"] == "tiled" and kept["winampScale"] == "double", kept
 assert kept["winampPlaces"]["pl"] == [10, 475, 516, 400] and "winampShowArt" not in kept, kept
 assert not list(home.rglob("*escaped*")) and not pathlib.Path("/tmp/omarchy-spotify-escaped.bmp").exists()
 skins = home / ".local/share/omamp/skins"

@@ -46,20 +46,28 @@ ShellRoot {
       var found = Skin.availableSkins.filter(function(skin) { return skin.wszDeck && skin.preview })
       root.check(found.length === 3, "skins in the list: " + found.length)
       // The windows' own settings: usual ones first, odd ones refused, whole ones kept.
-      root.check(Skin.winampMode === "floating" && Skin.winampScale === "auto" && Skin.winampShowArt && Skin.winampShowPl, "usual settings")
+      root.check(Skin.winampMode === "floating" && Skin.winampScale === "normal" && Skin.winampShowArt && Skin.winampShowPl, "usual settings")
       Skin.setWinamp({ winampMode: "tiled", winampShadePl: true, nonsense: 4 })
       Skin.loadWinamp({ winampMode: "sideways", winampScale: 7, winampPlaces: { unit: 1, main: ["a", 2] } })
-      root.check(Skin.winampMode === "floating" && Skin.winampScale === "auto" && Skin.winampPlaces === null, "odd settings refused")
+      root.check(Skin.winampMode === "floating" && Skin.winampScale === "normal" && Skin.winampPlaces === null, "odd settings refused")
+      Skin.loadWinamp({ winampScale: "auto" })
+      root.check(Skin.winampScale === "auto", "explicit auto kept")
+      Skin.loadWinamp({})
+      root.check(Skin.winampScale === "normal", "missing scale defaults to normal")
       Skin.setWinamp({ winampMode: "tiled", winampPlaces: { unit: 1.875, main: [10, 40], art: [10, 257.5], pl: [10, 475, 516, 400] } })
       for (var scale of [1, 1.6, 2]) {
         Skin.dpr = scale
+        var units = {}
         for (var way of ["auto", "normal", "double"]) {
           Skin.setWinamp({ winampScale: way })
-          var pixels = Skin.winampUnit(1600, 1000, false) * scale
+          var unit = Skin.winampUnit(1600, 1000, false)
+          units[way] = unit
+          var pixels = unit * scale
           root.check(Math.abs(pixels - Math.round(pixels)) < 0.001 && pixels >= 1, "whole screen pixels at " + scale + " " + way + ": " + pixels)
         }
+        root.check(units.normal < units.double, "normal smaller than double at " + scale + ": " + units.normal + " vs " + units.double)
       }
-      Skin.setWinamp({ winampScale: "normal" })
+      Skin.setWinamp({ winampScale: "double" })
       Skin.selectSkin("none")
       root.check(!Skin.wszDeck, "plain again")
       done.start()
