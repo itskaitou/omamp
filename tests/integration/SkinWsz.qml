@@ -70,6 +70,7 @@ ShellRoot {
       Skin.setWinamp({ winampScale: "double" })
       Skin.selectSkin("none")
       root.check(!Skin.wszDeck, "plain again")
+      Skin.refreshSkins()
       done.start()
     }
   }

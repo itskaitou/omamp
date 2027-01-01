@@ -2178,6 +2178,7 @@ Item {
   onShortcutHintsEnabledChanged: if (!shortcutHintsEnabled) clearShortcutMode()
   onCurrentTabChanged: {
     root.rememberCurrentContentTab()
+    if (currentTab === "setup") Skin.refreshSkins()
     if (panelCursorActive) ensurePanelCursor()
   }
   onPanelCursorActionChanged: syncCollectionCursor()

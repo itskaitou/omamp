@@ -10,7 +10,8 @@ Item {
   readonly property var panel: model ? model.panel : null
   readonly property var service: model ? model.service : null
   readonly property alias flick: page
-  Component.onCompleted: WinampLibrary.checkTools()
+  Component.onCompleted: { WinampLibrary.checkTools(); Skin.refreshSkins() }
+  onVisibleChanged: if (visible) Skin.refreshSkins()
   readonly property bool typing: deviceName.input.activeFocus || idle.input.activeFocus
   readonly property real gap: Skin.wpx(8)
   readonly property var winamps: Skin.availableSkins.filter(function(skin) { return skin.wszDeck === true })
