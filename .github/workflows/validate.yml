@@ -19,15 +19,26 @@ jobs:
       - name: Install snapshot dependencies
         run: |
           echo 'Server = https://archive.archlinux.org/repos/2026/09/07/$repo/os/$arch' > /etc/pacman.d/mirrorlist
-          pacman -Syyuu --noconfirm
-          pacman -S --needed --noconfirm git jq ripgrep python qt6-declarative quickshell libpulse openssl pkgconf rustup dbus socat xdg-utils avahi libgcrypt
+          # The archive is the only mirror for a dated snapshot, and pacman drops a
+          # mirror after a few stalled downloads. Retry instead of failing the run.
+          retry() {
+            for attempt in 1 2 3 4 5; do
+              "$@" && return 0
+              echo "Attempt $attempt failed: $*" >&2
+              [ "$attempt" -eq 5 ] || sleep $((attempt * 10))
+            done
+            return 1
+          }
+          retry pacman -Syyuu --noconfirm
+          retry pacman -S --needed --noconfirm git jq ripgrep python qt6-declarative quickshell libpulse openssl pkgconf rustup dbus socat xdg-utils avahi libgcrypt ffmpeg python-pillow ttf-liberation
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
       - name: Install supported Omarchy source and Rust toolchain
         run: |
           git clone --filter=blob:none --no-checkout https://github.com/basecamp/omarchy.git /usr/share/omarchy
-          git -C /usr/share/omarchy checkout 97a86af116b71ffd6b6dd0afc27cdefce5cacee2
+          # v4.6.0, the first release with Commons.WatchedFile, which the skins need.
+          git -C /usr/share/omarchy checkout 1b37ae97a9c2f52ed8ad156182f6b6505175d10e
           rustup toolchain install 1.97.1 --profile minimal --component rustfmt --component clippy
           rustup default 1.97.1
           echo '/usr/share/omarchy/bin' >> "$GITHUB_PATH"
